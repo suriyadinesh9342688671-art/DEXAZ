@@ -8,6 +8,7 @@ type EditableFields = {
   name: string;
   description: string;
   price: string;
+  offPercent: string;
 };
 
 const initialFormState = {
@@ -112,6 +113,7 @@ export default function AdminDashboard() {
     const nextName = editState.name.trim();
     const nextDescription = editState.description.trim();
     const nextPrice = Number(editState.price);
+    const nextOffPercent = Number(editState.offPercent);
 
     if (!nextName || !nextDescription) {
       setEditError("Product name and description cannot be empty.");
@@ -123,9 +125,15 @@ export default function AdminDashboard() {
       return;
     }
 
+    if (!Number.isFinite(nextOffPercent) || nextOffPercent < 0 || nextOffPercent > 100) {
+      setEditError("OFF percent must be between 0 and 100.");
+      return;
+    }
+
     updateProduct(id, {
       name: nextName,
       description: nextDescription,
+      discountPercent: Number(nextOffPercent.toFixed(2)),
     });
     setPrice(id, nextPrice);
 
@@ -257,6 +265,7 @@ export default function AdminDashboard() {
                   <th className="px-3 py-3">Product Name</th>
                   <th className="px-3 py-3">Description</th>
                   <th className="px-3 py-3">Price</th>
+                  <th className="px-3 py-3">Off %</th>
                   <th className="px-3 py-3">Edit</th>
                   <th className="px-3 py-3">Delete</th>
                 </tr>
@@ -280,6 +289,7 @@ export default function AdminDashboard() {
                                 name: event.target.value,
                                 description: prev?.description || "",
                                 price: prev?.price || "0",
+                                offPercent: prev?.offPercent || "0",
                               }))
                             }
                             className="w-full rounded-lg border bg-background px-2 py-1.5 text-sm"
@@ -298,6 +308,7 @@ export default function AdminDashboard() {
                                 name: prev?.name || "",
                                 description: event.target.value,
                                 price: prev?.price || "0",
+                                offPercent: prev?.offPercent || "0",
                               }))
                             }
                             className="min-h-16 w-full rounded-lg border bg-background px-2 py-1.5 text-sm"
@@ -337,6 +348,7 @@ export default function AdminDashboard() {
                                   name: prev?.name || "",
                                   description: prev?.description || "",
                                   price: event.target.value,
+                                  offPercent: prev?.offPercent || "0",
                                 }))
                               }
                               className="w-28 rounded-lg border bg-background px-2 py-1.5 text-sm"
@@ -345,6 +357,29 @@ export default function AdminDashboard() {
                             <p className="font-semibold text-primary">Rs. {product.discountedPrice.toFixed(2)}</p>
                           )}
                         </div>
+                      </td>
+
+                      <td className="px-3 py-3">
+                        {isEditing ? (
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="0.01"
+                            value={editState?.offPercent || ""}
+                            onChange={(event) =>
+                              setEditState((prev) => ({
+                                name: prev?.name || "",
+                                description: prev?.description || "",
+                                price: prev?.price || "0",
+                                offPercent: event.target.value,
+                              }))
+                            }
+                            className="w-24 rounded-lg border bg-background px-2 py-1.5 text-sm"
+                          />
+                        ) : (
+                          <p className="font-semibold text-accent-foreground">{product.discountPercent}%</p>
+                        )}
                       </td>
 
                       <td className="px-3 py-3">
@@ -377,6 +412,7 @@ export default function AdminDashboard() {
                                 name: product.name,
                                 description: product.description,
                                 price: String(product.discountedPrice),
+                                offPercent: String(product.discountPercent),
                               })
                             }
                             className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs"

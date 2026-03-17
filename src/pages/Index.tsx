@@ -71,7 +71,7 @@ export default function Index() {
       </section>
 
       <section className="px-4 py-12">
-        <div className="container grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-start">
+        <div className="container">
           <div>
             <p className="text-sm font-semibold uppercase tracking-widest text-primary">Welcome Section</p>
             <h2 className="mt-3 text-3xl font-extrabold">Dummy Intro Block With Reference-like Spacing</h2>
@@ -81,12 +81,6 @@ export default function Index() {
             <p className="mt-4 max-w-2xl text-muted-foreground leading-relaxed">
               Explore grouped product sections, quantity controls, and footer quick links for a complete storefront prototype.
             </p>
-          </div>
-
-          <div className="rounded-2xl border bg-card p-6">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Minimum Demo Order</h3>
-            <p className="mt-3 text-4xl font-black text-primary">Rs: 3000</p>
-            <p className="mt-2 text-sm text-muted-foreground">Placeholder notice to replicate announcement blocks from the reference design.</p>
           </div>
         </div>
       </section>

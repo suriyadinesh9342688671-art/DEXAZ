@@ -16,6 +16,7 @@ type UpdateProductInput = {
   description?: string;
   image?: string;
   category?: string;
+  discountPercent?: number;
 };
 
 type ProductsContextValue = {
@@ -60,88 +61,109 @@ function clampPrice(value: number): number {
 export function ProductsProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>(() => readStoredProducts());
 
-  const persistProducts = (nextProducts: Product[]) => {
-    setProducts(nextProducts);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(nextProducts));
-    }
+  const persistProducts = (updater: (prevProducts: Product[]) => Product[]) => {
+    setProducts((prevProducts) => {
+      const nextProducts = updater(prevProducts);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(nextProducts));
+      }
+      return nextProducts;
+    });
   };
 
   const addProduct = (input: AddProductInput) => {
-    const maxId = products.reduce((max, product) => Math.max(max, product.id), 0);
-    const price = clampPrice(input.price);
+    persistProducts((prevProducts) => {
+      const maxId = prevProducts.reduce((max, product) => Math.max(max, product.id), 0);
+      const price = clampPrice(input.price);
 
-    const nextProduct: Product = {
-      id: maxId + 1,
-      name: input.name,
-      description: input.description,
-      image: input.image,
-      category: input.category?.trim() || "Admin Added",
-      mrp: clampPrice(price * 1.25),
-      discountedPrice: price,
-      discountPercent: 0,
-      packInfo: "custom",
-    };
+      const nextProduct: Product = {
+        id: maxId + 1,
+        name: input.name,
+        description: input.description,
+        image: input.image,
+        category: input.category?.trim() || "Admin Added",
+        mrp: clampPrice(price * 1.25),
+        discountedPrice: price,
+        discountPercent: 0,
+        packInfo: "custom",
+      };
 
-    persistProducts([nextProduct, ...products]);
+      return [nextProduct, ...prevProducts];
+    });
   };
 
   const updateProduct = (id: number, input: UpdateProductInput) => {
-    const nextProducts = products.map((product) => {
-      if (product.id !== id) {
-        return product;
-      }
+    persistProducts((prevProducts) => {
+      return prevProducts.map((product) => {
+        if (product.id !== id) {
+          return product;
+        }
 
-      return {
-        ...product,
-        name: input.name ?? product.name,
-        description: input.description ?? product.description,
-        image: input.image ?? product.image,
-        category: input.category ?? product.category,
-      };
+        return {
+          ...product,
+          name: input.name ?? product.name,
+          description: input.description ?? product.description,
+          image: input.image ?? product.image,
+          category: input.category ?? product.category,
+          discountPercent: input.discountPercent ?? product.discountPercent,
+        };
+      });
     });
-
-    persistProducts(nextProducts);
   };
 
   const deleteProduct = (id: number) => {
-    const nextProducts = products.filter((product) => product.id !== id);
-    persistProducts(nextProducts);
+    persistProducts((prevProducts) => prevProducts.filter((product) => product.id !== id));
   };
 
   const setPrice = (id: number, price: number) => {
     const normalized = clampPrice(price);
-    const nextProducts = products.map((product) => {
-      if (product.id !== id) {
-        return product;
-      }
+    persistProducts((prevProducts) => {
+      return prevProducts.map((product) => {
+        if (product.id !== id) {
+          return product;
+        }
 
-      return {
-        ...product,
-        discountedPrice: normalized,
-        mrp: clampPrice(normalized * 1.25),
-      };
+        return {
+          ...product,
+          discountedPrice: normalized,
+          mrp: clampPrice(normalized * 1.25),
+        };
+      });
     });
-
-    persistProducts(nextProducts);
   };
 
   const increasePrice = (id: number, delta = 10) => {
-    const target = products.find((item) => item.id === id);
-    if (!target) {
-      return;
-    }
+    persistProducts((prevProducts) => {
+      return prevProducts.map((product) => {
+        if (product.id !== id) {
+          return product;
+        }
 
-    setPrice(id, target.discountedPrice + delta);
+        const normalized = clampPrice(product.discountedPrice + delta);
+        return {
+          ...product,
+          discountedPrice: normalized,
+          mrp: clampPrice(normalized * 1.25),
+        };
+      });
+    });
   };
 
   const decreasePrice = (id: number, delta = 10) => {
-    const target = products.find((item) => item.id === id);
-    if (!target) {
-      return;
-    }
+    persistProducts((prevProducts) => {
+      return prevProducts.map((product) => {
+        if (product.id !== id) {
+          return product;
+        }
 
-    setPrice(id, target.discountedPrice - delta);
+        const normalized = clampPrice(product.discountedPrice - delta);
+        return {
+          ...product,
+          discountedPrice: normalized,
+          mrp: clampPrice(normalized * 1.25),
+        };
+      });
+    });
   };
 
   const categories = useMemo(() => getCategories(products), [products]);
